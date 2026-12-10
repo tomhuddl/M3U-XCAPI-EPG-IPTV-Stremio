@@ -7,6 +7,7 @@ const { projectResponse } = require("../publicMetadata");
 
 function testNativeLiveClientDetectionPreservesDesktopAndBrowsers() {
     for (const agent of ["Stremio iOS iPhone", "Stremio/2.2.0 (iPad; iOS 26)",
+        "apple-ios/2.1.4 (iPhone14, 7; iOS 27.2.1)",
         "Stremio/1.14.0 (Android TV)", "Stremio Android", "okhttp/4.12 Android TV",
         "Stremio/1.14.0 (Linux; AndroidTV)", "Stremio Fire TV Linux",
         "Dalvik/2.1.0 (Linux; U; Android 11; AFTMM Build/test)",
@@ -14,6 +15,7 @@ function testNativeLiveClientDetectionPreservesDesktopAndBrowsers() {
         assert.strictEqual(usesSimpleLiveChannels(agent), true, agent);
     }
     for (const agent of ["", "unknown", "Stremio Windows", "Stremio Linux", "Stremio macOS",
+        "apple-macos/2.1.4 (Macintosh; macOS 27.2.1)",
         "Stremio/2.2 CFNetwork/3860 Darwin/25", "okhttp/4.12",
         "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0) AppleWebKit/605.1.15 Safari/604.1",
         "Mozilla/5.0 (Linux; Android 14; Android TV) AppleWebKit/537.36 Chrome/140 Safari/537.36",

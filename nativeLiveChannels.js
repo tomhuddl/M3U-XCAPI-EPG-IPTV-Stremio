@@ -18,7 +18,7 @@ function usesSimpleLiveChannels(userAgent) {
     if (/mozilla\/|applewebkit\/|(?:chrome|crios|firefox|fxios|safari|edg|opr)\//.test(agent)) return false;
     const tvMarker = /android[\s_-]*tv|stremio[\s_-]*tv|fire[\s_-]*(?:tv|stick)|\baft[a-z0-9]+\b/.test(agent);
     const android = /\bandroid(?:[\s_-]*tv)?\b/.test(agent) || tvMarker;
-    const ios = agent.includes("stremio") && /iphone|ipad|ipod|\bios\b/.test(agent);
+    const ios = /^apple-ios\//.test(agent) || (agent.includes("stremio") && /iphone|ipad|ipod|\bios\b/.test(agent));
     if (/\bwindows\b|\bwin32\b|\bwin64\b|\bmacintosh\b|\bmacos\b|\bx11\b/.test(agent) ||
         (/\blinux\b/.test(agent) && !android) || (/mac os x/.test(agent) && !ios)) return false;
     if (ios) return true;

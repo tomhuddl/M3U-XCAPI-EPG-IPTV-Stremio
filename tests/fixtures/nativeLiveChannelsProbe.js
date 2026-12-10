@@ -67,7 +67,8 @@ const settings = host => ({ provider: "direct", m3uUrl: "https://" + host + "/li
             [multi, "iptv_src_aaaaaaaaaaaa_iptv_live_1", "a.example", "iptv_src_aaaaaaaaaaaa_iptv_channels"],
             [multi, "iptv_src_bbbbbbbbbbbb_iptv_live_1", "b.example", "iptv_src_bbbbbbbbbbbb_iptv_channels"]
         ]) {
-            const nativeAgents = ["Stremio iOS iPhone", "Stremio Android TV", "Needle/1.1.2 (Node.js v12.19.0; android arm)"];
+            const nativeAgents = ["Stremio iOS iPhone", "Stremio Android TV", "Needle/1.1.2 (Node.js v12.19.0; android arm)",
+                "apple-ios/2.1.4 (iPhone14, 7; iOS 27.2.1)"];
             const desktop = await request(token, route("meta", id));
             const desktopCatalog = await request(token, route("catalog", catalogId));
             assert.strictEqual(desktop.status, 200);
