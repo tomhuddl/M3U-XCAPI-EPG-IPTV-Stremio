@@ -15,6 +15,16 @@
 
 ---
 
+## Temporary native live-channel compatibility
+
+This branch gives identified native iOS and Android TV clients a simple live-channel page: the channel name, only the current programme's synopsis, and the channel's existing single live stream. It omits programme videos from those responses so they are not displayed as episodes. When a current synopsis is unavailable, the description is blank.
+
+Desktop and browser responses retain the existing native EPG, including Safari/Chrome on mobile devices. The manifest and stored guide remain shared and unchanged; client-specific formatting happens only when sending responses. Native channel metadata has a one-minute HTTP cache limit, and TV responses vary by User-Agent to keep the views separate. Cached programme playback IDs resolve to their owning live channel for compatibility clients; they do not provide catch-up or future playback.
+
+Detection uses native-client User-Agent signatures, not app version numbers. Some Android TV builds share an Android-only Stremio/Needle identity with native Android mobile builds, so that shared identity also gets the simple view. Browser/desktop signatures and unidentified clients keep native EPG. With `LOG_LEVEL=debug`, a compact `Live-channel view selected` message reports `simple` or `native-epg` for each recently seen TV metadata client; it does not include addon tokens or stream URLs.
+
+No new Railway variables or volume changes are required. After deploying this branch, refresh/reinstall the staging addon if Stremio retains old channel metadata. Check that native iOS shows one playable channel stream and that Android TV's Back button returns from the channel/player to the channel list. Those device-navigation checks still require manual testing. Verify that desktop/web retain their full guide. Return to `main` when the native clients support the new EPG.
+
 ## 🎬 Demo Flow (How Users Install)
 
 1. Visit your hosted base URL (`https://your-host/`)

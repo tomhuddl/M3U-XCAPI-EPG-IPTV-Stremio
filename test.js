@@ -1067,6 +1067,7 @@ async function main() {
         ...require("./tests/seriesMetadataPolicy.test"),
         ...require("./tests/refreshAuditFixes.test"),
         ...require("./tests/loading.test"),
+        ...require("./tests/nativeLiveChannels.test"),
         ...require("./tests/comprehensiveAudit.test"),
         ...require("./tests/multiProvider.test"),
     ];

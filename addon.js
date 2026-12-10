@@ -7,6 +7,7 @@ const { addonBuilder } = require("stremio-addon-sdk");
 const crypto = require("crypto");
 const { isDeepStrictEqual } = require("util");
 const requestContext = require("./requestContext");
+const { programmeChannelId } = require("./nativeLiveChannels");
 const { mapWithConcurrency, withTimeout } = require("./asyncUtils");
 const m3uParser = require("./src/js/m3u-parser");
 const LRUCache = require("./lruCache");
@@ -3328,7 +3329,11 @@ async function createAddon(config) {
 
         builder.defineStreamHandler(async ({ type, id }) => {
             try {
-                const stream = await addonInstance.getStreamAsync(id);
+                const channelId = type === 'tv' && requestContext.current().simpleLiveChannels
+                    ? programmeChannelId(id) : null;
+                const playbackId = channelId && findCatalogueItemById(addonInstance.channels, channelId)
+                    ? channelId : id;
+                const stream = await addonInstance.getStreamAsync(playbackId);
                 if (!stream) return { streams: [] };
                 return { streams: [stream] };
             } catch (e) {

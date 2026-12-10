@@ -18,9 +18,11 @@ const { validateConfig } = require("./configValidation");
 const LRUCache = require("./lruCache");
 const requestContext = require("./requestContext");
 const { projectResponse } = require("./publicMetadata");
+const { usesSimpleLiveChannels } = require("./nativeLiveChannels");
 const responseCompression = require("./responseCompression");
 const fallbackLogo = require("./fallbackLogo");
 const routerCache = new WeakMap();
+const liveViewClients = new Set();
 const interfaceBuilds = new Map();
 const MAX_LIVE_ADDON_INTERFACES = parseLiveLimit(process.env.MAX_LIVE_ADDON_INTERFACES);
 function parseLiveLimit(value) { const parsed = Number.parseInt(value, 10); return Number.isSafeInteger(parsed) && parsed >= 2 ? Math.min(32, parsed) : 6; }
@@ -702,6 +704,7 @@ app.use("/:token", addonRequestRateLimit, async (req, res, next) => {
     if (["http:", "https:"].includes(candidate.protocol) && !candidate.username && !candidate.password) origin = candidate.origin;
   } catch { /* Invalid origins use the absolute placeholder fallback. */ }
   req.loadingContext = { priority: "foreground", debug: config.debug === true, ios: userAgent.includes("stremio") && /iphone|ipad|ipod|ios/.test(userAgent),
+    simpleLiveChannels: usesSimpleLiveChannels(userAgent),
     origin, token, signal: controller.signal, pending: new Set() };
   let released = false;
   const releaseInterface = () => {
@@ -744,6 +747,19 @@ app.get("/:token/manifest.json", (req, res) => {
 
 // Keep rendered card data fresh; internal/server caches do not require browser caching.
 app.use("/:token", (req, res, next) => {
+  if (/^\/(?:meta|catalog|stream)\/tv\//.test(req.path)) res.vary("User-Agent");
+  if (DEBUG && req.path.startsWith("/meta/tv/")) {
+    const agent = String(req.headers["user-agent"] || "").slice(0, 256);
+    if (!liveViewClients.has(agent)) {
+      if (liveViewClients.size >= 16) liveViewClients.delete(liveViewClients.values().next().value);
+      liveViewClients.add(agent);
+      dlog("Live-channel view selected", {
+        view: req.loadingContext.simpleLiveChannels ? "simple" : "native-epg",
+        client: agent.replace(/https?:\/\/\S+/gi, "[URL hidden]")
+          .replace(/((?:username|password|token|authorization)\s*[:=]\s*)[^;\s]+/gi, "$1[hidden]")
+      });
+    }
+  }
   if (/^\/(?:meta|catalog)\/(?:movie|series)\//.test(req.path)) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache"); res.setHeader("Expires", "0");
