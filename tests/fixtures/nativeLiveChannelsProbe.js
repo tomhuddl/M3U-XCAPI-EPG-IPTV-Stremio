@@ -105,6 +105,38 @@ const settings = host => ({ provider: "direct", m3uUrl: "https://" + host + "/li
             assert(guide.body.metasDetailed[0].videos.length > 0);
             await request(token, guidePath, nativeAgents[0]);
             assert.deepStrictEqual((await request(token, guidePath)).body, guide.body);
+
+            // AIOStreams supplies its own identical User-Agent on all devices.
+            // The explicit token suffix must isolate its upstream cache URLs
+            // without creating another interface, provider or persistent cache.
+            const proxyAgent = "AIOStreams/2.38.1";
+            const simpleToken = token + "~simple";
+            const providerCount = instances.length;
+            const interfaceCount = interfaceCache.entries().length;
+            assert.deepStrictEqual((await request(simpleToken, "/manifest.json", proxyAgent)).body,
+                (await request(token, "/manifest.json", proxyAgent)).body);
+            const [proxyEpg, proxySimple] = await Promise.all([
+                request(token, route("meta", id), proxyAgent),
+                request(simpleToken, route("meta", id), proxyAgent)
+            ]);
+            assert.deepStrictEqual(proxyEpg.body, desktop.body);
+            assert.strictEqual(proxySimple.body.meta.description, host + " current synopsis");
+            assert.strictEqual(proxySimple.body.meta.videos, undefined);
+            assert.strictEqual(proxySimple.body.meta.behaviorHints.defaultVideoId, id);
+            assert.match(proxySimple.headers["cache-control"], /max-age=60/);
+            const simpleCatalog = await request(simpleToken, route("catalog", catalogId), proxyAgent);
+            assert.strictEqual(simpleCatalog.body.metas[0].behaviorHints.defaultVideoId, id);
+            assert.deepStrictEqual((await request(token, route("catalog", catalogId), proxyAgent)).body, desktopCatalog.body);
+            const live = await request(simpleToken, route("stream", id), proxyAgent);
+            assert.strictEqual(live.body.streams.length, 1);
+            assert.strictEqual(new URL(live.body.streams[0].url).hostname, host);
+            assert.deepStrictEqual((await request(simpleToken, route("stream", programmeId), proxyAgent)).body, live.body);
+            assert.deepStrictEqual((await request(token, route("stream", programmeId), proxyAgent)).body.streams, []);
+            assert.strictEqual((await request(simpleToken + "~simple", route("meta", id), proxyAgent)).status, 400);
+            assert.strictEqual((await request("enc:invalid~simple", route("meta", id), proxyAgent)).status, 400);
+            assert.strictEqual(instances.length, providerCount);
+            assert.strictEqual(interfaceCache.entries().length, interfaceCount);
+
             const alternating = await Promise.all([nativeAgents[0], "Stremio Windows", nativeAgents[1], browser]
                 .map(agent => request(token, route("meta", id), agent)));
             assert.strictEqual(alternating[0].body.meta.videos, undefined);

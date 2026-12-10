@@ -23,6 +23,14 @@ Desktop and browser responses retain the existing native EPG, including Safari/C
 
 Detection uses native-client User-Agent signatures, not app version numbers. Some Android TV builds share an Android-only Stremio/Needle identity with native Android mobile builds, so that shared identity also gets the simple view. Browser/desktop signatures and unidentified clients keep native EPG. With `LOG_LEVEL=debug`, a compact `Live-channel view selected` message reports `simple` or `native-epg` for each recently seen TV metadata client; it does not include addon tokens or stream URLs.
 
+### Using AIOStreams or another intermediary
+
+AIOStreams fetches resources with its own User-Agent, hiding the original Stremio device. To select the simple view explicitly, append `~simple` to the configuration-token part of the existing manifest URL: `https://your-host/<existing-token>~simple/manifest.json`. This changes only the response view; the decrypted configuration, provider interfaces, persistent caches and item IDs are shared with the original URL. The unmodified URL retains automatic client detection and the full EPG for AIOStreams.
+
+In AIOStreams 2.38.1, use an automatic variant under Advanced → Variants, matching the original native-client User-Agents displayed there. Change only your IPTV custom preset's `options.manifestUrl` to the compatibility URL. For example, the variant script is `set presets[instanceId="YOUR_IPTV_PRESET_ID"].options.manifestUrl = "YOUR_COMPATIBILITY_MANIFEST_URL"`. Leave the existing preset URL in the base configuration. Use distinct, verified client identifiers in the activation condition so desktop and browsers do not match. The separate manifest/resource URL also separates AIOStreams' upstream resource cache keys. AIOStreams has its own metadata cache TTL; its cached synopsis can outlive the addon's one-minute cache limit.
+
+On a successful request through the compatibility URL, the debug log includes `"view":"simple","selection":"manifest-url"` even when AIOStreams supplies its own User-Agent.
+
 No new Railway variables or volume changes are required. After deploying this branch, refresh/reinstall the staging addon if Stremio retains old channel metadata. Check that native iOS shows one playable channel stream and that Android TV's Back button returns from the channel/player to the channel list. Those device-navigation checks still require manual testing. Verify that desktop/web retain their full guide. Return to `main` when the native clients support the new EPG.
 
 ## 🎬 Demo Flow (How Users Install)

@@ -1,5 +1,17 @@
 "use strict";
 
+// A proxy that hides the original device can explicitly select this view by
+// adding the suffix to the existing configuration token in its manifest URL.
+// The suffix is not part of the encrypted token or the provider cache identity.
+const SIMPLE_LIVE_SUFFIX = "~simple";
+function hasSimpleLiveSuffix(token) {
+    return typeof token === "string" && token.endsWith(SIMPLE_LIVE_SUFFIX);
+}
+
+function unwrapLiveToken(token) {
+    return hasSimpleLiveSuffix(token) ? token.slice(0, -SIMPLE_LIVE_SUFFIX.length) : token;
+}
+
 function usesSimpleLiveChannels(userAgent) {
     const agent = String(userAgent || "").toLowerCase();
     // Browsers (including mobile/PWA and the desktop WebView) keep native EPG.
@@ -38,4 +50,4 @@ function programmeChannelId(id) {
     return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === match[2] ? match[1] : null;
 }
 
-module.exports = { usesSimpleLiveChannels, currentProgrammeDescription, programmeChannelId };
+module.exports = { usesSimpleLiveChannels, currentProgrammeDescription, programmeChannelId, hasSimpleLiveSuffix, unwrapLiveToken };

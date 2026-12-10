@@ -18,7 +18,7 @@ const { validateConfig } = require("./configValidation");
 const LRUCache = require("./lruCache");
 const requestContext = require("./requestContext");
 const { projectResponse } = require("./publicMetadata");
-const { usesSimpleLiveChannels } = require("./nativeLiveChannels");
+const { usesSimpleLiveChannels, hasSimpleLiveSuffix, unwrapLiveToken } = require("./nativeLiveChannels");
 const responseCompression = require("./responseCompression");
 const fallbackLogo = require("./fallbackLogo");
 const routerCache = new WeakMap();
@@ -592,7 +592,7 @@ app.get("/configure-xtream", (req, res) => res.sendFile(path.join(staticDir, "ht
 app.get("/configure-multi", (req, res) => res.sendFile(path.join(staticDir, "html", "multi-config.html")));
 
 function maybeDecryptConfig(token) {
-  return tryParseConfigToken(token);
+  return tryParseConfigToken(unwrapLiveToken(token));
 }
 function isConfigToken(token) {
   if (!token) return false;
@@ -704,7 +704,7 @@ app.use("/:token", addonRequestRateLimit, async (req, res, next) => {
     if (["http:", "https:"].includes(candidate.protocol) && !candidate.username && !candidate.password) origin = candidate.origin;
   } catch { /* Invalid origins use the absolute placeholder fallback. */ }
   req.loadingContext = { priority: "foreground", debug: config.debug === true, ios: userAgent.includes("stremio") && /iphone|ipad|ipod|ios/.test(userAgent),
-    simpleLiveChannels: usesSimpleLiveChannels(userAgent),
+    simpleLiveChannels: hasSimpleLiveSuffix(token) || usesSimpleLiveChannels(userAgent),
     origin, token, signal: controller.signal, pending: new Set() };
   let released = false;
   const releaseInterface = () => {
@@ -750,11 +750,14 @@ app.use("/:token", (req, res, next) => {
   if (/^\/(?:meta|catalog|stream)\/tv\//.test(req.path)) res.vary("User-Agent");
   if (DEBUG && req.path.startsWith("/meta/tv/")) {
     const agent = String(req.headers["user-agent"] || "").slice(0, 256);
-    if (!liveViewClients.has(agent)) {
+    const view = req.loadingContext.simpleLiveChannels ? "simple" : "native-epg";
+    const clientKey = `${view}\0${agent}`;
+    if (!liveViewClients.has(clientKey)) {
       if (liveViewClients.size >= 16) liveViewClients.delete(liveViewClients.values().next().value);
-      liveViewClients.add(agent);
+      liveViewClients.add(clientKey);
       dlog("Live-channel view selected", {
-        view: req.loadingContext.simpleLiveChannels ? "simple" : "native-epg",
+        view,
+        selection: hasSimpleLiveSuffix(req.configToken) ? "manifest-url" : "client",
         client: agent.replace(/https?:\/\/\S+/gi, "[URL hidden]")
           .replace(/((?:username|password|token|authorization)\s*[:=]\s*)[^;\s]+/gi, "$1[hidden]")
       });
