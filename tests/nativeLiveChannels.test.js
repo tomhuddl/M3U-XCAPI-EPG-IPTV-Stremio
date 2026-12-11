@@ -2,7 +2,7 @@
 const assert = require("assert");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { usesSimpleLiveChannels, currentProgrammeDescription, programmeChannelId } = require("../nativeLiveChannels");
+const { usesSimpleLiveChannels, currentProgrammeDescription, programmeChannelId, xtreamTsLiveStream } = require("../nativeLiveChannels");
 const { projectResponse } = require("../publicMetadata");
 
 function testNativeLiveClientDetectionPreservesDesktopAndBrowsers() {
@@ -83,6 +83,22 @@ function testNativeProgrammeIdsRequireCanonicalTimestamps() {
     }
 }
 
+function testTsSelectionOnlyChangesCanonicalXtreamLiveUrls() {
+    const config = { provider: "xtream", xtreamUrl: "https://panel.example/base", xtreamUsername: "demo+user", xtreamPassword: "pass:/" };
+    const url = "https://panel.example/base/live/demo%2Buser/pass%3A%2F/1.m3u8";
+    const stream = Object.freeze({ url, title: "Live channel", behaviorHints: Object.freeze({ notWebReady: true }) });
+    assert.deepStrictEqual(xtreamTsLiveStream(stream, config, "iptv_live_1"), { ...stream, url: url.replace(/\.m3u8$/, ".ts") });
+    assert.strictEqual(stream.url, url);
+    assert.strictEqual(xtreamTsLiveStream(stream, { ...config, provider: "direct" }, "iptv_live_1"), stream);
+    assert.strictEqual(xtreamTsLiveStream(stream, { ...config, xtreamUseM3U: true }, "iptv_live_1"), stream);
+    assert.strictEqual(xtreamTsLiveStream(stream, config, "iptv_vod_1"), stream);
+    assert.strictEqual(xtreamTsLiveStream(stream, config, "iptv_series_ep_1"), stream);
+    for (const other of ["https://different.example/live/demo%2Buser/pass%3A%2F/1.m3u8", url + "?signed=1", url.replace("/1.m3u8", "/2.m3u8")]) {
+        const unrelated = { ...stream, url: other };
+        assert.strictEqual(xtreamTsLiveStream(unrelated, config, "iptv_live_1"), unrelated);
+    }
+}
+
 function testNativeLiveHttpViewsAndStreamsStayIsolatedAcrossProviders() {
     const result = spawnSync(process.execPath, [path.join(__dirname, "fixtures/nativeLiveChannelsProbe.js")], {
         encoding: "utf8", timeout: 20000, cwd: path.resolve(__dirname, ".."), env: process.env });
@@ -91,4 +107,5 @@ function testNativeLiveHttpViewsAndStreamsStayIsolatedAcrossProviders() {
 
 module.exports = [testNativeLiveClientDetectionPreservesDesktopAndBrowsers,
     testNativeLiveDescriptionUsesOnlyTheCurrentSynopsis, testNativeLiveProjectionDoesNotMutateSharedEpgOrMovieMetadata,
-    testNativeProgrammeIdsRequireCanonicalTimestamps, testNativeLiveHttpViewsAndStreamsStayIsolatedAcrossProviders];
+    testNativeProgrammeIdsRequireCanonicalTimestamps, testTsSelectionOnlyChangesCanonicalXtreamLiveUrls,
+    testNativeLiveHttpViewsAndStreamsStayIsolatedAcrossProviders];

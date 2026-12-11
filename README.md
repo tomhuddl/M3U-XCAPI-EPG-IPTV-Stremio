@@ -31,6 +31,12 @@ In AIOStreams 2.38.1, switch to Advanced mode, then open Miscellaneous → Varia
 
 On a successful request through the compatibility URL, the debug log includes `"view":"simple","selection":"manifest-url"` even when AIOStreams supplies its own User-Agent.
 
+### Experimental MPEG-TS live playback for iOS
+
+To test continuous MPEG-TS instead of HLS in the native iOS player, use `<existing-token>~simple-ts/manifest.json` for the iOS automatic variant. This keeps the simplified view and requests a `.ts` URL for Xtream JSON API live channels. It changes only the returned stream URL; no video is proxied or converted by the addon. Direct M3U, Xtream M3U mode, movies, and series retain their existing URLs. The normal URL and `~simple` retain the original live format. All URLs share the same validated configuration and saved provider data.
+
+For the tested AIOStreams setup, separate the iOS variant (`includes(userAgent, 'apple-ios/')`, using `~simple-ts`) from the Android TV variant (`userAgent == '' and type == 'tv'`, using `~simple`). Keep the original base URL for desktop/web. The debug log reports `"liveFormat":"mpeg-ts"` when the experimental URL is selected. Actual MPEG-TS support and audio synchronisation depend on the provider and the iOS player; if playback fails, change the iOS variant back to `~simple`.
+
 No new Railway variables or volume changes are required. After deploying this branch, refresh/reinstall the staging addon if Stremio retains old channel metadata. Check that native iOS shows one playable channel stream and that Android TV's Back button returns from the channel/player to the channel list. Those device-navigation checks still require manual testing. Verify that desktop/web retain their full guide. Return to `main` when the native clients support the new EPG.
 
 ## 🎬 Demo Flow (How Users Install)

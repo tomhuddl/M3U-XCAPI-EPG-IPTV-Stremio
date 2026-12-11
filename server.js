@@ -18,7 +18,7 @@ const { validateConfig } = require("./configValidation");
 const LRUCache = require("./lruCache");
 const requestContext = require("./requestContext");
 const { projectResponse } = require("./publicMetadata");
-const { usesSimpleLiveChannels, hasSimpleLiveSuffix, unwrapLiveToken } = require("./nativeLiveChannels");
+const { usesSimpleLiveChannels, hasSimpleLiveSuffix, hasSimpleTsSuffix, unwrapLiveToken } = require("./nativeLiveChannels");
 const responseCompression = require("./responseCompression");
 const fallbackLogo = require("./fallbackLogo");
 const routerCache = new WeakMap();
@@ -705,6 +705,7 @@ app.use("/:token", addonRequestRateLimit, async (req, res, next) => {
   } catch { /* Invalid origins use the absolute placeholder fallback. */ }
   req.loadingContext = { priority: "foreground", debug: config.debug === true, ios: userAgent.includes("stremio") && /iphone|ipad|ipod|ios/.test(userAgent),
     simpleLiveChannels: hasSimpleLiveSuffix(token) || usesSimpleLiveChannels(userAgent),
+    useTsLiveStreams: hasSimpleTsSuffix(token),
     origin, token, signal: controller.signal, pending: new Set() };
   let released = false;
   const releaseInterface = () => {
@@ -751,12 +752,14 @@ app.use("/:token", (req, res, next) => {
   if (DEBUG && req.path.startsWith("/meta/tv/")) {
     const agent = String(req.headers["user-agent"] || "").slice(0, 256);
     const view = req.loadingContext.simpleLiveChannels ? "simple" : "native-epg";
-    const clientKey = `${view}\0${agent}`;
+    const liveFormat = req.loadingContext.useTsLiveStreams ? "mpeg-ts" : "default";
+    const clientKey = `${view}\0${liveFormat}\0${agent}`;
     if (!liveViewClients.has(clientKey)) {
       if (liveViewClients.size >= 16) liveViewClients.delete(liveViewClients.values().next().value);
       liveViewClients.add(clientKey);
       dlog("Live-channel view selected", {
         view,
+        liveFormat,
         selection: hasSimpleLiveSuffix(req.configToken) ? "manifest-url" : "client",
         client: agent.replace(/https?:\/\/\S+/gi, "[URL hidden]")
           .replace(/((?:username|password|token|authorization)\s*[:=]\s*)[^;\s]+/gi, "$1[hidden]")

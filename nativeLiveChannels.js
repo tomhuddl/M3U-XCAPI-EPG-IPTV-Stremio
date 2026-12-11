@@ -4,12 +4,28 @@
 // adding the suffix to the existing configuration token in its manifest URL.
 // The suffix is not part of the encrypted token or the provider cache identity.
 const SIMPLE_LIVE_SUFFIX = "~simple";
+const SIMPLE_TS_SUFFIX = "~simple-ts";
+function hasSimpleTsSuffix(token) {
+    return typeof token === "string" && token.endsWith(SIMPLE_TS_SUFFIX);
+}
+
 function hasSimpleLiveSuffix(token) {
-    return typeof token === "string" && token.endsWith(SIMPLE_LIVE_SUFFIX);
+    return hasSimpleTsSuffix(token) || (typeof token === "string" && token.endsWith(SIMPLE_LIVE_SUFFIX));
 }
 
 function unwrapLiveToken(token) {
+    if (hasSimpleTsSuffix(token)) return token.slice(0, -SIMPLE_TS_SUFFIX.length);
     return hasSimpleLiveSuffix(token) ? token.slice(0, -SIMPLE_LIVE_SUFFIX.length) : token;
+}
+
+// Only replace the canonical live URL built by the Xtream JSON provider.
+// Playlist sources and arbitrary URLs may not have an equivalent TS endpoint.
+function xtreamTsLiveStream(stream, config, channelId) {
+    const id = /^iptv_live_(\d+)$/.exec(channelId);
+    if (!stream || config?.provider !== "xtream" || config.xtreamUseM3U || !id) return stream;
+    const base = `${config.xtreamUrl}/live/${encodeURIComponent(config.xtreamUsername)}/${encodeURIComponent(config.xtreamPassword)}/${id[1]}`;
+    if (stream.url !== `${base}.m3u8`) return stream;
+    return { ...stream, url: `${base}.ts` };
 }
 
 function usesSimpleLiveChannels(userAgent) {
@@ -50,4 +66,4 @@ function programmeChannelId(id) {
     return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === match[2] ? match[1] : null;
 }
 
-module.exports = { usesSimpleLiveChannels, currentProgrammeDescription, programmeChannelId, hasSimpleLiveSuffix, unwrapLiveToken };
+module.exports = { usesSimpleLiveChannels, currentProgrammeDescription, programmeChannelId, hasSimpleLiveSuffix, hasSimpleTsSuffix, unwrapLiveToken, xtreamTsLiveStream };
