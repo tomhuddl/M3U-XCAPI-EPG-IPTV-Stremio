@@ -68,7 +68,15 @@ const xtreamSettings = host => ({ provider: "xtream", xtreamUrl: "https://" + ho
 (async () => {
     try {
         await storageReadyPromise;
+        assert.strictEqual((await request("robots.txt", "")).status, 404);
+        assert.strictEqual((await request(".well-known", "/security.txt")).status, 404);
+        assert.strictEqual((await request("unrelated", "/anything.json")).status, 404);
+        const legacy = Buffer.from(JSON.stringify(settings("legacy.example"))).toString("base64url");
+        assert.strictEqual((await request(legacy, "/manifest.json")).status, 400);
+        assert.strictEqual(instances.length, 0);
         const single = encryptConfig(JSON.stringify(settings("single.example")));
+        assert.strictEqual((await request(single, "/unknown.json")).status, 404);
+        assert.strictEqual(instances.length, 0);
         const xtream = encryptConfig(JSON.stringify(xtreamSettings("xtream.example")));
         const multi = encryptConfig(JSON.stringify({ sources: [
             { ...xtreamSettings("a.example"), id: "aaaaaaaaaaaa", name: "Provider A" },

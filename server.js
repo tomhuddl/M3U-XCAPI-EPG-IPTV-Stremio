@@ -647,11 +647,15 @@ app.get("/:token/configuration.json", (req, res) => {
   res.json(config);
 });
 
-// Token interface middleware
-app.use("/:token", addonRequestRateLimit, async (req, res, next) => {
+// Configuration pages have their own routes. Only manifest, logo and Stremio
+// resource requests need to parse the token and load an addon interface.
+const addonResourcePath = /^\/(?:manifest\.json|logo\/[^/]+\.png|(?:catalog|meta|stream)\/[^/]+\/[^/]+(?:\/[^/]+)?\.json)\/?$/i;
+app.use("/:token", (req, res, next) => {
+  if (!addonResourcePath.test(req.path)) return res.status(404).json({ error: "Not found" });
+  next();
+}, addonRequestRateLimit, async (req, res, next) => {
   const { token } = req.params;
-  if (!isConfigToken(token)) return next("route");
-  if (req.path.startsWith("/configure")) return next();
+  if (!isConfigToken(token)) return res.status(400).json({ error: "Invalid configuration token" });
 
   let config;
   try {
